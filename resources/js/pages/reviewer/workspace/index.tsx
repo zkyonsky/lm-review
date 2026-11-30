@@ -1,5 +1,5 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { ArrowLeft, Send, CheckCircle, MessageSquare, Sparkles, Clock, CalendarRange } from 'lucide-react';
+import { ArrowLeft, Send, CheckCircle, MessageSquare, Sparkles, Clock, CalendarRange, ExternalLink } from 'lucide-react';
 import AiAnalysisPanel, { type MaterialAiAnalysis } from '@/components/workspace/ai-analysis-panel';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -98,6 +98,8 @@ type Review = {
         id: number;
         version_number: number;
         changelog?: string | null;
+        gdrive_url?: string | null;
+        gdrive_file_id?: string | null;
         preview_url?: string | null;
         latest_ai_analysis?: MaterialAiAnalysis | null;
         material: {
@@ -130,6 +132,25 @@ export default function Workspace({ review, previousReviews = [] }: { review: Re
     const viewerUrl = review.material_version.material.type === 'scorm'
         ? `/viewer/${review.material_version.id}?embed=1`
         : (review.material_version.preview_url || `/viewer/${review.material_version.id}?embed=1`);
+
+    const externalUrl = (() => {
+        const rawUrl = review.material_version.gdrive_url?.trim();
+        if (rawUrl && /^https?:\/\//i.test(rawUrl)) {
+            return rawUrl;
+        }
+
+        const fileId = review.material_version.gdrive_file_id?.trim();
+        if (fileId) {
+            return `https://drive.google.com/file/d/${fileId}/view`;
+        }
+
+        const previewUrl = review.material_version.preview_url?.trim();
+        if (previewUrl && /^https?:\/\//i.test(previewUrl)) {
+            return previewUrl;
+        }
+
+        return null;
+    })();
 
     const { data, setData, post, processing, reset, errors } = useForm({
         body: '',
@@ -245,11 +266,26 @@ export default function Workspace({ review, previousReviews = [] }: { review: Re
                                 </p>
                             </div>
                         </div>
-                        <Button asChild variant="secondary" size="sm">
-                            <a href={`/viewer/${review.material_version.id}`} target="_blank" rel="noreferrer">
-                                Buka Fullscreen
-                            </a>
-                        </Button>
+                        <div className="flex items-center gap-2 shrink-0">
+                            {externalUrl && (
+                                <Button
+                                    asChild
+                                    variant="outline"
+                                    size="sm"
+                                    title="Buka sumber materi di tab baru jika pratinjau tidak tampil"
+                                >
+                                    <a href={externalUrl} target="_blank" rel="noopener noreferrer">
+                                        <ExternalLink className="mr-1.5 h-3.5 w-3.5" />
+                                        Buka Link Eksternal
+                                    </a>
+                                </Button>
+                            )}
+                            <Button asChild variant="secondary" size="sm">
+                                <a href={`/viewer/${review.material_version.id}`} target="_blank" rel="noopener noreferrer">
+                                    Buka Fullscreen
+                                </a>
+                            </Button>
+                        </div>
                     </div>
 
                     {review.material_version?.changelog && (
